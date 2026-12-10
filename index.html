@@ -194,16 +194,17 @@ input:focus,select:focus{border-color:var(--acc)}
 #dragOv{position:fixed;inset:0;z-index:50;background:rgba(8,10,12,.88);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));animation:fade .15s;touch-action:none}
 #dragOv .dz-title{font-weight:700;font-size:17px;margin-bottom:4px}
 #dragOv .dz-hint{font-size:13px;color:var(--mute);margin-bottom:12px}
-#dragOv .dz-grid{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
+#dragOv .dz-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:8px;padding:2px 0 10px;-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
+#dragOv .dz-foot{flex:none;display:flex;flex-direction:column;gap:8px;padding-top:6px}
 .dz-block{display:flex;flex-wrap:wrap;gap:6px}
 .dz{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:13px 14px;font-weight:600;font-size:15px;flex:1 1 100%;transition:background .12s,border-color .12s,transform .12s}
 .dz.sub{flex:1 1 calc(50% - 6px);padding:10px 12px;font-size:14px;font-weight:500;background:var(--card2)}
 .dz.cur{border-style:dashed;color:var(--mute)}
 .dz.over{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);transform:scale(1.02)}
 .dz.none{color:var(--mute)}
-.dz.trash{flex:none;margin-top:8px;text-align:center;border-color:#5a2f28;color:var(--danger);background:rgba(255,122,92,.08);padding:18px}
+.dz.trash{flex:none;margin:0;text-align:center;border-color:#5a2f28;color:var(--danger);background:rgba(255,122,92,.08);padding:18px}
 .dz.trash.over{background:var(--danger);border-color:var(--danger);color:#1a0904}
-.dz-cancel{margin-top:8px;background:none;border:0;color:var(--mute);font:600 14px var(--font);padding:8px}
+.dz-cancel{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:12px;font:600 15px var(--font);padding:14px}
 #dragGhost{position:fixed;z-index:60;left:0;top:0;pointer-events:none;background:var(--acc);color:var(--acc-ink);font-weight:700;padding:9px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;will-change:transform}
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:10px}
 #toast.act button{margin-left:auto;background:var(--acc-ink);color:var(--acc);border:0;border-radius:8px;padding:6px 12px;font:700 13px var(--font)}
@@ -583,7 +584,7 @@ function groupBlock(g,fl,isSub){const direct=fl.filter(f=>f.group===g.id),subs=i
   if(isSub)return `<div class="sgroup ${closed?'closed':''}"><button class="shead" onclick="toggleG('${g.id}')">${CHEV}<span class="grow">${esc(g.name)}</span><span class="cnt">${total}</span></button>${closed?'':`<div class="sbody">${inner}</div>`}</div>`;
   return `<section class="card gcard ${closed?'closed':''}"><button class="ghead" onclick="toggleG('${g.id}')">${CHEV}<h3 class="grow">${esc(g.name)}</h3><span class="cnt">${total}</span></button>${closed?'':`<div class="gbody">${inner}</div>`}</section>`}
 
-function alFilter(){const q=(($('#alQ')||{}).value||'').toLowerCase().trim();if($('#alScanB'))$('#alScanB').style.display=q?'none':'';
+function alFilter(){const q=(($('#alQ')||{}).value||'').toLowerCase().trim();if($('#alScanB'))$('#alScanB').style.display=q?'none':'flex';
   let fl=Object.values(S.foods).filter(f=>!q||(f.name+' '+(f.brand||'')+' '+gPath(groupOf(f))).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   if(alGroup==='none')fl=fl.filter(f=>!groupOf(f));else if(alGroup!=='all')fl=fl.filter(f=>inGroup(f,alGroup));
   if(!fl.length){$('#alList').innerHTML=`<p class="mute center small">${q?'Nada encontrado.':alGroup!=='all'?'No hay alimentos en este grupo. Asígnalos desde «Editar ficha».':'Aquí aparecerán los alimentos que escanees o crees.'}</p>`;return}
@@ -868,17 +869,24 @@ function startDrag(fid,x,y){const f=S.foods[fid];if(!f)return;navigator.vibrate&
   const ov=document.createElement('div');ov.id='dragOv';
   ov.innerHTML=`<div class="dz-title">Mover «${esc(f.name)}»</div><div class="dz-hint">${S.groups.length?'Arrástralo a un grupo, o tócalo':'Aún no tienes grupos. Créalos en «+ Crear grupos»'}</div>
     <div class="dz-grid">${blocks}${S.groups.length?`<div class="dz-block">${zone('','Sin grupo','none')}</div>`:''}</div>
-    <div class="dz trash" data-g="__trash" onclick="dropTo('__trash')">🗑️  Eliminar alimento</div>
-    <button class="dz-cancel" onclick="endDrag()">Cancelar</button>`;
+    <div class="dz-foot"><div class="dz trash" data-g="__trash" onclick="dropTo('__trash')">🗑️  Eliminar alimento</div>
+    <button class="dz-cancel" onclick="endDrag()">Cancelar</button></div>`;
   ov.addEventListener('click',e=>{if(e.target===ov)endDrag()});
   const gh=document.createElement('div');gh.id='dragGhost';gh.textContent=f.name;
-  document.body.append(ov,gh);DR={fid,dragging:true,ov,gh,over:null};dragMove(x,y)}
-function dragMove(x,y){if(!DR)return;DR.gh.style.transform=`translate(${x-30}px,${y-84}px)`;
-  const el=document.elementFromPoint(x,y),z=el&&el.closest('.dz');
+  document.body.append(ov,gh);DR={fid,dragging:true,ov,gh,over:null,sx:x,sy:y,moved:false};dragMove(x,y)}
+function dragMove(x,y){if(!DR)return;DR.x=x;DR.y=y;if(DR.dragging&&!DR.raf)DR.raf=requestAnimationFrame(autoScroll);DR.gh.style.transform=`translate(${x-30}px,${y-84}px)`;
+  if(!DR.moved&&Math.hypot(x-DR.sx,y-DR.sy)>12)DR.moved=true;if(DR.moved)hitTest(x,y)}
+function hitTest(x,y){const el=document.elementFromPoint(x,y),z=el&&el.closest('.dz');
   if(z!==DR.over){DR.over&&DR.over.classList.remove('over');DR.over=z;if(z){z.classList.add('over');navigator.vibrate&&navigator.vibrate(8)}}}
-function dragEnd(x,y){if(!DR)return;DR.dragging=false;DR.gh.remove();suppressClick=Date.now()+400;
-  const z=DR.over;if(z){z.classList.remove('over');dropTo(z.dataset.g)}}
-function endDrag(){if(!DR)return;DR.ov.remove();DR.gh.isConnected&&DR.gh.remove();DR=null}
+function autoScroll(){if(!DR||!DR.dragging){if(DR)DR.raf=0;return}
+  const g=DR.ov.querySelector('.dz-grid'),r=g.getBoundingClientRect(),E=80;let v=0;
+  if(DR.y>r.bottom-E)v=Math.min(1,(DR.y-(r.bottom-E))/E);else if(DR.y<r.top+E)v=-Math.min(1,((r.top+E)-DR.y)/E);
+  if(DR.y>r.bottom+10)v=0; // sobre la papelera o cancelar: no desplazar
+  if(v&&DR.moved){const before=g.scrollTop;g.scrollTop+=v*14;if(g.scrollTop!==before)hitTest(DR.x,DR.y)}
+  DR.raf=requestAnimationFrame(autoScroll)}
+function dragEnd(x,y){if(!DR)return;DR.dragging=false;cancelAnimationFrame(DR.raf);DR.raf=0;DR.gh.remove();suppressClick=Date.now()+400;
+  const z=DR.moved&&DR.over;if(DR.over)DR.over.classList.remove('over');DR.over=null;if(z)dropTo(z.dataset.g)}
+function endDrag(){if(!DR)return;cancelAnimationFrame(DR.raf);DR.ov.remove();DR.gh.isConnected&&DR.gh.remove();DR=null}
 function dropTo(g){if(!DR)return;const f=S.foods[DR.fid];endDrag();if(!f)return;
   if(g==='__trash'){const copy=JSON.parse(JSON.stringify(f));delete S.foods[f.id];save();render();
     toastAction(`«${f.name}» eliminado`,'Deshacer',()=>{S.foods[copy.id]=copy;save();render();toast('Recuperado')});return}
