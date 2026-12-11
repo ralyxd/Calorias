@@ -105,7 +105,7 @@ input:focus,select:focus{border-color:var(--acc)}
 .actions{display:flex;gap:10px;margin-top:18px}
 .actions .primary{flex:1}
 .bigbtns{display:flex;gap:8px;margin:12px 0}
-.bigbtns button{flex:1;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px}
+.bigbtns button,.bigbtns label{flex:1;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px}
 .toolbar{display:flex;gap:8px;margin-bottom:10px}
 .toolbar input{flex:1}
 .totline{margin-top:12px;font-size:14px}
@@ -186,6 +186,23 @@ input:focus,select:focus{border-color:var(--acc)}
 .nut .stat small{font-size:11.5px;color:var(--mute)}
 .nut .bar{height:5px;margin-top:6px;background:var(--line)}
 .grow-row{display:flex;gap:8px;align-items:center}
+.aibtn{margin:-4px 0 12px;border:1px dashed var(--acc);background:var(--acc-soft);color:var(--acclt)}
+.aiphoto{position:relative;margin-top:12px;border:1px dashed var(--line);border-radius:12px;min-height:90px;display:grid;place-items:center;overflow:hidden;background:var(--card)}
+.aiphoto img{width:100%;max-height:260px;object-fit:cover;display:block}
+.aipick{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;color:inherit;cursor:pointer;font:600 15px var(--font)}
+label.primary.aipick{color:var(--acc-ink)}label.ghost.aipick{color:var(--text)}
+textarea{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px var(--font);outline:none;resize:vertical}
+textarea:focus{border-color:var(--acc)}
+.airow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.airow:first-of-type{border-top:0}
+.ainame{background:transparent;border:0;padding:0;font-weight:600;font-size:15px}
+.ainame:focus{background:var(--card2);padding:4px 6px}
+.aig{width:72px;flex:none;text-align:center;font-weight:700;padding:8px}
+.aichk{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14px;margin-top:14px}
+.aichk input{width:20px;height:20px;accent-color:var(--acc)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite;vertical-align:-2px}
+@keyframes rot{to{transform:rotate(360deg)}}
+
 .sheet::before{content:'';display:block;width:38px;height:4px;border-radius:4px;background:var(--line);margin:-6px auto 10px}
 .pkhead{position:sticky;top:-16px;z-index:3;background:var(--sheet);margin:0 -16px;padding:8px 16px 8px}
 .pkhead input{margin:0}
@@ -335,7 +352,7 @@ function qtyLabel(e){return e.units?`${fmtN(e.units)} ${esc(plural(e.uname||'rac
 function applyQ(o,g,q){o.grams=g;if(q){o.units=q.units;o.uname=q.uname}else{delete o.units;delete o.uname}return o}
 function addEntry(food,grams,slot,q){(S.log[day]=S.log[day]||[]).push(applyQ({id:uid(),slot,foodId:food.id,name:food.name,kcal:food.kcal,p:food.p,c:food.c,f:food.f,fib:food.fib,sug:food.sug,sat:food.sat,salt:food.salt},grams,q));
   bump(food.id);save();tab='diario';render();toast('Añadido a '+slot)}
-function addTo(slot){openPicker({title:'Añadir a '+slot,allowMeals:true,
+function addTo(slot){openPicker({title:'Añadir a '+slot,allowMeals:true,slot,
   onFood:f=>amountDialog(f,{slot},(g,sl,q)=>addEntry(f,g,sl||slot,q)),onMeal:m=>mealToLog(m,slot)})}
 function fabScan(){startScan(code=>lookupCode(code,f=>amountDialog(f,{slot:defaultSlot()},(g,sl,q)=>addEntry(f,g,sl,q))))}
 function editEntry(id){const arr=S.log[day]||[],e=arr.find(x=>x.id===id);if(!e)return;
@@ -387,7 +404,7 @@ function openPicker(opts){PK=opts;
     return `<div class="row" onclick="pkMeal('${m.id}')"><div class="grow"><div class="name">🍽️ ${esc(m.name)}</div><div class="sub">${m.items.length} alimentos</div></div><div class="kc">${r0(t.kcal)}</div></div>`}).join('')}`:'';
   openSheet(`<h2>${esc(opts.title||'Añadir alimento')}</h2>
     <div class="pkhead"><input id="pkQ" type="search" placeholder="Buscar alimento…" oninput="pkFilter()" onfocus="sheetTop()" autocomplete="off"></div>
-    <div id="pkTop"><div class="bigbtns"><button class="primary" onclick="pkScan()">${IC.scan} Escanear</button><button class="ghost" onclick="pkManual()">${IC.pen} Manual</button></div>${meals}</div>
+    <div id="pkTop"><div class="bigbtns"><button class="primary" onclick="pkScan()">${IC.scan} Escanear</button><button class="ghost" onclick="pkManual()">${IC.pen} Manual</button></div>${opts.slot?`<button class="ghost wide aibtn" onclick="pkAI()">✨ Foto con IA</button>`:''}${meals}</div>
     <div id="pkList"></div><div id="pkOnline"></div>`,opts.onCancel);
   pkFilter()}
 function pkFilter(){const q=$('#pkQ').value.trim(),ql=q.toLowerCase();$('#pkTop').style.display=q?'none':'';
@@ -398,6 +415,7 @@ function pkFilter(){const q=$('#pkQ').value.trim(),ql=q.toLowerCase();$('#pkTop'
 function pkFood(id){const o=PK,f=S.foods[id];closeSheet();o.onFood(f)}
 function pkMeal(id){const o=PK,m=S.meals.find(x=>x.id===id);closeSheet();o.onMeal(m)}
 function pkScan(){const o=PK;closeSheet();startScan(code=>lookupCode(code,o.onFood,o.onCancel),o.onCancel)}
+function pkAI(){const o=PK;closeSheet();aiDialog(o.slot)}
 function pkManual(){const o=PK;closeSheet();foodForm(null,{},o.onFood,o.onCancel)}
 async function pkOnline(){const q=$('#pkQ').value.trim(),box=$('#pkOnline');box.innerHTML='<p class="mute small">Buscando…</p>';
   try{const r=await fetch(`https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);
@@ -892,6 +910,94 @@ function dropTo(g){if(!DR)return;const f=S.foods[DR.fid];endDrag();if(!f)return;
     toastAction(`«${f.name}» eliminado`,'Deshacer',()=>{S.foods[copy.id]=copy;save();render();toast('Recuperado')});return}
   if((f.group||'')===g)return;if(g)f.group=g;else delete f.group;save();render();toast(g?`Movido a ${gPath(gById(g))}`:'Quitado del grupo')}
 
+/* ---------- Foto de un plato → macros con IA (Gemini) ---------- */
+const AI_KEY='calorimetro_gemini_key',AI_MODEL='calorimetro_gemini_model';
+const AI_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-2.5-flash'];
+const aiGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const aiSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+let AI={slot:null,img:null,res:null,busy:false};
+const AI_PROMPT=`Eres un nutricionista. Analiza el plato de la foto (si la hay) y la descripción del usuario, y estima qué ingredientes lleva y cuántos gramos de cada uno.
+Ten en cuenta el tamaño del plato y de los cubiertos para estimar la ración, y el aceite o las salsas que probablemente lleve aunque no se vean.
+Si el usuario da cantidades, úsalas tal cual. Usa valores nutricionales típicos de España por 100 g del ingrediente tal como se come (cocinado si está cocinado).
+Responde SOLO con JSON con esta forma exacta:
+{"plato":"nombre corto del plato en español","confianza":"alta|media|baja","notas":"una frase breve sobre lo que has supuesto","ingredientes":[{"nombre":"…","gramos":0,"kcal100":0,"p100":0,"c100":0,"f100":0,"fib100":0,"azucar100":0,"sal100":0}]}
+Números sin unidades. Entre 1 y 12 ingredientes. Si no hay comida en la foto, devuelve "ingredientes":[] y explícalo en "notas".`;
+
+function aiDialog(slot){AI={slot:slot||defaultSlot(),img:null,res:null,busy:false};renderAIDialog()}
+function renderAIDialog(){const key=aiGet(AI_KEY);
+  if(!key)return openSheet(`<h2>Plato con IA</h2><div class="sub">Haz una foto a tu comida y la IA estima los ingredientes, los gramos y los macros.</div>${aiKeyForm(true)}`);
+  openSheet(`<h2>Plato con IA</h2><div class="sub">Haz una foto y, si quieres, describe el plato. Cuanto más concreto («200 g de arroz», «con una cucharada de aceite»), mejor.</div>
+    <div class="aiphoto">${AI.img?`<img src="${AI.img}" alt="Foto del plato"><button class="x" style="position:absolute;top:8px;right:8px" onclick="AI.img=null;renderAIDialog()" aria-label="Quitar foto">✕</button>`:`<div class="mute small">Sin foto</div>`}</div>
+    <div class="bigbtns" style="margin-top:10px">
+      <label class="primary aipick">📷 Cámara<input type="file" accept="image/*" capture="environment" hidden onchange="aiPick(this)"></label>
+      <label class="ghost aipick">🖼️ Galería<input type="file" accept="image/*" hidden onchange="aiPick(this)"></label></div>
+    <label>Descripción (opcional)</label><textarea id="aiDesc" rows="3" placeholder="Ej: lentejas con chorizo, plato hondo lleno">${esc(AI.desc||'')}</textarea>
+    <div id="aiErr"></div>
+    <div class="actions"><button class="primary" id="aiGo" onclick="aiRun()">✨ Calcular macros</button></div>
+    <p class="mute small center" style="margin:10px 0 0">La foto y el texto se envían a Google Gemini. Es una estimación: revisa los gramos antes de guardar.</p>`)}
+function aiKeyForm(first){return `<div class="card" style="margin-top:14px;background:var(--card2)">
+    ${first?'<h3>Configura la IA (gratis)</h3>':''}
+    <ol class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.6">
+      <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--acc)">aistudio.google.com/apikey</a> con tu cuenta de Google.</li>
+      <li>Pulsa «Create API key» y copia la clave.</li><li>Pégala aquí:</li></ol>
+    <input id="aiKeyIn" type="password" autocomplete="off" placeholder="AIza…" value="${esc(aiGet(AI_KEY))}" style="margin-top:8px">
+    <p class="mute small" style="margin:8px 0 0">La clave se guarda solo en este móvil y no se incluye en las copias de seguridad. En el plan gratuito, Google puede usar las fotos y textos que envíes para mejorar sus productos.</p>
+    <div class="actions" style="margin-top:12px"><button class="primary" onclick="aiSaveKey(${first?1:0})">Guardar clave</button></div></div>`}
+function aiSaveKey(reopen){const k=$('#aiKeyIn').value.trim();if(!k)return toast('Pega la clave');aiSet(AI_KEY,k);toast('Clave guardada');if(reopen)renderAIDialog();else render()}
+function aiPick(inp){const f=inp.files&&inp.files[0];if(!f)return;AI.desc=($('#aiDesc')||{}).value||AI.desc;
+  const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const M=1024,sc=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    AI.img=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);renderAIDialog()};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('No se pudo leer la imagen')};img.src=url}
+async function aiCall(parts){const key=aiGet(AI_KEY),pref=aiGet(AI_MODEL);
+  const models=pref?[pref,...AI_MODELS.filter(m=>m!==pref)]:AI_MODELS;let lastErr='';
+  for(const m of models){
+    let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})})}
+    catch(e){throw new Error('Sin conexión. Comprueba tu internet.')}
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){const txt=((d.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('La IA no devolvió respuesta. Prueba otra vez.');AI.model=m;return txt}
+    const msg=(d.error&&d.error.message)||'';lastErr=msg;
+    if(r.status===404||/not found|is not supported/i.test(msg))continue; // modelo retirado: probar el siguiente
+    if(r.status===429)throw new Error('Se ha agotado el límite gratuito de Gemini por ahora. Espera un rato o apunta la comida a mano.');
+    if(r.status===400&&/api key/i.test(msg)||r.status===401||r.status===403)throw new Error('La clave de Gemini no es válida. Revísala en Ajustes.');
+    throw new Error('Error de Gemini: '+(msg||r.status))}
+  throw new Error('Ningún modelo de Gemini disponible ahora mismo. '+lastErr)}
+function aiParse(txt){const m=txt.replace(/```json|```/g,'').trim();const j=JSON.parse(m.slice(m.indexOf('{'),m.lastIndexOf('}')+1));
+  const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return isFinite(v)&&v>=0?v:0};
+  const ings=(Array.isArray(j.ingredientes)?j.ingredientes:[]).slice(0,15).map(i=>({name:String(i.nombre||'Ingrediente').slice(0,60),grams:Math.round(n(i.gramos)),
+    kcal:n(i.kcal100),p:n(i.p100),c:n(i.c100),f:n(i.f100),fib:n(i.fib100),sug:n(i.azucar100),salt:n(i.sal100)})).filter(i=>i.grams>0);
+  return {plato:String(j.plato||'Plato').slice(0,60),conf:['alta','media','baja'].includes(j.confianza)?j.confianza:'media',notas:String(j.notas||'').slice(0,240),ings}}
+async function aiRun(){if(AI.busy)return;AI.desc=$('#aiDesc').value.trim();
+  if(!AI.img&&!AI.desc)return toast('Haz una foto o escribe qué has comido');
+  const parts=[{text:AI_PROMPT+(AI.desc?`\n\nDescripción del usuario: ${AI.desc}`:'\n\nEl usuario no ha añadido descripción.')}];
+  if(AI.img)parts.push({inline_data:{mime_type:'image/jpeg',data:AI.img.split(',')[1]}});
+  AI.busy=true;const b=$('#aiGo');b.disabled=true;b.innerHTML='<span class="spin"></span> Analizando…';$('#aiErr').innerHTML='';
+  try{const res=aiParse(await aiCall(parts));if(!res.ings.length)throw new Error(res.notas||'No he reconocido comida en la foto.');AI.res=res;renderAIResult()}
+  catch(e){const el=$('#aiErr');if(el)el.innerHTML=`<div class="warn">⚠️ ${esc(e.message||'Error')}</div>`;if(b){b.disabled=false;b.innerHTML='✨ Calcular macros'}}
+  finally{AI.busy=false}}
+function renderAIResult(){const r=AI.res,t=sum(r.ings);
+  openSheet(`${AI.img?`<img src="${AI.img}" alt="" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-bottom:10px">`:''}
+    <h2>${esc(r.plato)}</h2><div class="sub"><span class="tag" style="margin:0 6px 0 0">Confianza ${r.conf}</span>${esc(r.notas)}</div>
+    <h4>Ingredientes estimados</h4>
+    ${r.ings.map((i,k)=>{const m=calc(i,i.grams);return `<div class="airow"><div class="grow"><input class="ainame" value="${esc(i.name)}" onchange="AI.res.ings[${k}].name=this.value"><div class="sub">${r0(m.kcal)} kcal · P ${r1(m.p)} · C ${r1(m.c)} · G ${r1(m.f)}</div></div>
+      <input class="aig" inputmode="decimal" value="${i.grams}" onchange="aiGrams(${k},this.value)" aria-label="Gramos"><span class="mute small">g</span>
+      <button class="ghost" style="padding:8px 10px" onclick="AI.res.ings.splice(${k},1);AI.res.ings.length?renderAIResult():renderAIDialog()" aria-label="Quitar">✕</button></div>`}).join('')}
+    <div class="stats"><div class="stat hi"><span>Total del plato</span><b>${r0(t.kcal)} kcal</b></div></div>
+    <div class="nut" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><span>Proteína</span><b>${r0(t.p)} g</b></div><div class="stat"><span>Carbohidratos</span><b>${r0(t.c)} g</b></div><div class="stat"><span>Grasa</span><b>${r0(t.f)} g</b></div></div>
+    ${slotSelect(AI.slot)}
+    <label class="aichk"><input type="checkbox" id="aiSaveMeal"> Guardar también en Comidas guardadas</label>
+    <div class="actions"><button class="ghost" onclick="renderAIDialog()">Repetir</button><button class="primary" onclick="aiAdd()">Añadir al diario</button></div>
+    <p class="mute small center" style="margin:8px 0 0">Corrige los gramos si no cuadran: los macros se recalculan.</p>`,()=>{})}
+function aiGrams(k,v){const g=parseNum(v);if(g>0){AI.res.ings[k].grams=Math.round(g);renderAIResult()}}
+function aiAdd(){const r=AI.res,sl=$('#slotSel').value,arr=S.log[day]=S.log[day]||[],gid='ai_'+uid();
+  const items=r.ings.map(i=>({foodId:gid,name:i.name,grams:i.grams,kcal:i.kcal,p:i.p,c:i.c,f:i.f,fib:i.fib,sug:i.sug,salt:i.salt}));
+  items.forEach(i=>arr.push(Object.assign({id:uid(),slot:sl,ai:true},i)));
+  if($('#aiSaveMeal').checked)S.meals.push({id:uid(),name:r.plato,items:items.map(i=>Object.assign({},i))});
+  save();closeSheet();tab='diario';render();toast(`${r.plato} añadido a ${sl}`)}
+
 /* ---------- Ajustes ---------- */
 try{localStorage.removeItem('calorimetro_theme')}catch(e){}
 function getTheme(){try{return localStorage.getItem('calorimetro_theme')||'auto'}catch(e){return 'auto'}}
@@ -907,6 +1013,10 @@ function renderAjustes(){const g=S.goals,th=getTheme();
     <label>Grasa (g)<input id="gF" inputmode="numeric" value="${g.f}" oninput="goalHint()"></label></div>
     <p class="mute small" id="gHint"></p><button class="primary wide" onclick="saveGoals()">Guardar objetivos</button>
     <button class="ghost wide" onclick="goTab('objetivo')">Calcularlos según mi peso y objetivo</button></section>
+  <section class="card"><h3>IA para fotos de platos</h3><p class="mute small" style="margin:0">Usa Google Gemini (gratis con límites) para estimar los macros de una foto. ${aiGet(AI_KEY)?'<b class="acc-t">Clave configurada.</b>':'Aún no hay clave.'}</p>
+    ${aiKeyForm(false)}
+    <label>Modelo</label><select onchange="aiSet(AI_MODEL,this.value);toast('Modelo guardado')"><option value="">Automático (recomendado)</option>${AI_MODELS.map(m=>`<option ${aiGet(AI_MODEL)===m?'selected':''}>${m}</option>`).join('')}</select>
+    ${aiGet(AI_KEY)?`<button class="danger wide" onclick="aiSet(AI_KEY,'');render();toast('Clave borrada')">Borrar clave</button>`:''}</section>
   <section class="card"><h3>Datos</h3><p class="mute small">Todo se guarda solo en este dispositivo. Haz una copia de vez en cuando.</p>
     <button class="ghost wide" onclick="exportData()">Exportar copia (JSON)</button>
     <label class="ghost wide filebtn">Importar copia<input type="file" accept=".json,application/json" onchange="importData(this)" hidden></label>
